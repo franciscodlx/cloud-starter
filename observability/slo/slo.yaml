@@ -1,0 +1,63 @@
+# SLOs como código (formato OpenSLO v1). Fuente de verdad de los objetivos; las alertas de
+# Prometheus, CloudWatch y Azure Monitor se derivan de aquí. Revisar cada trimestre.
+- apiVersion: openslo/v1
+  kind: SLO
+  metadata: { name: api-availability, displayName: Disponibilidad API }
+  spec:
+    service: cloud-starter
+    description: Porcentaje de requests sin error 5xx.
+    budgetingMethod: Occurrences
+    timeWindow: [{ duration: 28d, isRolling: true }]
+    objectives: [{ displayName: 99.9%, target: 0.999 }]
+    indicator:
+      metadata: { name: http-success-ratio }
+      spec:
+        ratioMetric:
+          good:
+            {
+              metricSource:
+                {
+                  type: Prometheus,
+                  spec:
+                    {
+                      query: 'sum(rate(http_server_request_duration_seconds_count{http_response_status_code!~"5.."}[5m]))',
+                    },
+                },
+            }
+          total:
+            {
+              metricSource:
+                {
+                  type: Prometheus,
+                  spec: { query: 'sum(rate(http_server_request_duration_seconds_count[5m]))' },
+                },
+            }
+- apiVersion: openslo/v1
+  kind: SLO
+  metadata: { name: api-latency, displayName: Latencia API p95 < 300 ms }
+  spec:
+    service: cloud-starter
+    description: 95% de las requests responden en menos de 300 ms.
+    budgetingMethod: Occurrences
+    timeWindow: [{ duration: 28d, isRolling: true }]
+    objectives: [{ displayName: p95 < 300ms, target: 0.95 }]
+    indicator:
+      metadata: { name: http-fast-ratio }
+      spec:
+        ratioMetric:
+          good:
+            {
+              metricSource:
+                {
+                  type: Prometheus,
+                  spec: { query: 'sum(rate(http_server_request_duration_seconds_bucket{le="0.25"}[5m]))' },
+                },
+            }
+          total:
+            {
+              metricSource:
+                {
+                  type: Prometheus,
+                  spec: { query: 'sum(rate(http_server_request_duration_seconds_count[5m]))' },
+                },
+            }

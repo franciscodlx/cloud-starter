@@ -1,0 +1,49 @@
+name: cloud-login
+description: Autenticación OIDC (sin secretos estáticos) contra AWS o Azure.
+inputs:
+  cloud: { description: aws | azure, required: true }
+  role: { description: plan | deploy (solo informativo), required: true }
+  aws-role-arn: { description: Rol IAM a asumir, required: false, default: '' }
+  aws-region: { description: Región AWS, required: false, default: us-east-1 }
+  azure-client-id: { description: Client ID de la identidad administrada, required: false, default: '' }
+  azure-tenant-id: { description: Tenant de Entra ID, required: false, default: '' }
+  azure-subscription-id: { description: Suscripción, required: false, default: '' }
+outputs:
+  enabled:
+    description: "'true' si la nube está configurada (variables presentes) y el login se hizo."
+    value: ${{ steps.check.outputs.enabled }}
+runs:
+  using: composite
+  steps:
+    - id: check
+      shell: bash
+      run: |
+        if [[ "${{ inputs.cloud }}" == "aws" && -n "${{ inputs.aws-role-arn }}" ]] || \
+           [[ "${{ inputs.cloud }}" == "azure" && -n "${{ inputs.azure-client-id }}" ]]; then
+          echo "enabled=true" >> "$GITHUB_OUTPUT"
+        else
+          echo "enabled=false" >> "$GITHUB_OUTPUT"
+          echo "::notice::${{ inputs.cloud }} no configurado (faltan variables del bootstrap); se omite ${{ inputs.role }}."
+        fi
+    - if: inputs.cloud == 'aws' && steps.check.outputs.enabled == 'true'
+      uses: aws-actions/configure-aws-credentials@v4
+      with:
+        role-to-assume: ${{ inputs.aws-role-arn }}
+        aws-region: ${{ inputs.aws-region }}
+        role-session-name: gh-${{ github.run_id }}-${{ inputs.role }}
+    - if: inputs.cloud == 'azure' && steps.check.outputs.enabled == 'true'
+      uses: azure/login@v2
+      with:
+        client-id: ${{ inputs.azure-client-id }}
+        tenant-id: ${{ inputs.azure-tenant-id }}
+        subscription-id: ${{ inputs.azure-subscription-id }}
+    - if: inputs.cloud == 'azure' && steps.check.outputs.enabled == 'true'
+      shell: bash
+      # Variables para que el provider azurerm y el backend usen OIDC.
+      run: |
+        {
+          echo "ARM_USE_OIDC=true"
+          echo "ARM_CLIENT_ID=${{ inputs.azure-client-id }}"
+          echo "ARM_TENANT_ID=${{ inputs.azure-tenant-id }}"
+          echo "ARM_SUBSCRIPTION_ID=${{ inputs.azure-subscription-id }}"
+        } >> "$GITHUB_ENV"

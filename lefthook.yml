@@ -1,0 +1,23 @@
+# Hooks locales: feedback rápido antes de que lo vea el CI.
+pre-commit:
+  parallel: true
+  commands:
+    format:
+      glob: '*.{ts,js,json,yml,yaml}'
+      run: pnpm prettier --check {staged_files}
+    lint:
+      glob: '*.{ts,js}'
+      run: pnpm eslint {staged_files}
+    tofu-fmt:
+      glob: '*.{tf,tfvars}'
+      run: tofu fmt -check -recursive infra
+    gitleaks:
+      run: command -v gitleaks >/dev/null && gitleaks protect --staged --redact || echo "gitleaks no instalado, se omite"
+commit-msg:
+  commands:
+    commitlint:
+      run: pnpm commitlint --edit {1}
+pre-push:
+  commands:
+    verify:
+      run: pnpm typecheck && pnpm test

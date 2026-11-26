@@ -1,0 +1,72 @@
+{
+  "title": "Cloud Starter — Service Overview",
+  "uid": "cloud-starter-overview",
+  "schemaVersion": 39,
+  "time": { "from": "now-1h", "to": "now" },
+  "refresh": "30s",
+  "tags": ["cloud-starter", "red"],
+  "panels": [
+    {
+      "type": "timeseries",
+      "title": "Rate (req/s)",
+      "gridPos": { "x": 0, "y": 0, "w": 8, "h": 8 },
+      "targets": [
+        {
+          "expr": "sum by (http_route) (rate(http_server_request_duration_seconds_count[$__rate_interval]))",
+          "legendFormat": "{{http_route}}"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Errors (ratio 5xx)",
+      "gridPos": { "x": 8, "y": 0, "w": 8, "h": 8 },
+      "fieldConfig": { "defaults": { "unit": "percentunit" } },
+      "targets": [
+        {
+          "expr": "sum(rate(http_server_request_duration_seconds_count{http_response_status_code=~\"5..\"}[$__rate_interval])) / sum(rate(http_server_request_duration_seconds_count[$__rate_interval]))",
+          "legendFormat": "5xx"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Duration p50/p95/p99",
+      "gridPos": { "x": 16, "y": 0, "w": 8, "h": 8 },
+      "fieldConfig": { "defaults": { "unit": "s" } },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.50, sum by (le) (rate(http_server_request_duration_seconds_bucket[$__rate_interval])))",
+          "legendFormat": "p50"
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(http_server_request_duration_seconds_bucket[$__rate_interval])))",
+          "legendFormat": "p95"
+        },
+        {
+          "expr": "histogram_quantile(0.99, sum by (le) (rate(http_server_request_duration_seconds_bucket[$__rate_interval])))",
+          "legendFormat": "p99"
+        }
+      ]
+    },
+    {
+      "type": "stat",
+      "title": "Tareas creadas (1h)",
+      "gridPos": { "x": 0, "y": 8, "w": 6, "h": 5 },
+      "targets": [{ "expr": "sum(increase(tasks_created_total[1h]))" }]
+    },
+    {
+      "type": "stat",
+      "title": "Tareas completadas (1h)",
+      "gridPos": { "x": 6, "y": 8, "w": 6, "h": 5 },
+      "targets": [{ "expr": "sum(increase(tasks_completed_total[1h]))" }]
+    },
+    {
+      "type": "timeseries",
+      "title": "Event loop delay p99",
+      "gridPos": { "x": 12, "y": 8, "w": 12, "h": 5 },
+      "fieldConfig": { "defaults": { "unit": "s" } },
+      "targets": [{ "expr": "max(nodejs_eventloop_delay_p99_seconds)", "legendFormat": "p99" }]
+    }
+  ]
+}

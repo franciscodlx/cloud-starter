@@ -1,0 +1,21 @@
+# Versionado semántico automático desde commits convencionales.
+# Release Please abre un PR de release; al mergearlo crea el tag vX.Y.Z → dispara cd.yml (prod).
+name: release
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: googleapis/release-please-action@v4
+        with:
+          # Un PAT/App token permite que el tag creado dispare otros workflows (GITHUB_TOKEN no lo hace).
+          token: ${{ secrets.RELEASE_TOKEN || github.token }}
+          release-type: node

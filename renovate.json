@@ -1,0 +1,18 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:best-practices", ":semanticCommits", ":timezone(America/Mexico_City)"],
+  "schedule": ["before 6am on monday"],
+  "labels": ["dependencies"],
+  "packageRules": [
+    {
+      "matchUpdateTypes": ["minor", "patch"],
+      "matchCurrentVersion": "!/^0/",
+      "groupName": "non-major",
+      "automerge": true
+    },
+    { "matchManagers": ["github-actions"], "groupName": "github-actions", "pinDigests": true },
+    { "matchManagers": ["terraform"], "groupName": "opentofu providers" },
+    { "matchPackageNames": ["/^@opentelemetry/"], "groupName": "opentelemetry" }
+  ],
+  "vulnerabilityAlerts": { "labels": ["security"], "schedule": ["at any time"] }
+}

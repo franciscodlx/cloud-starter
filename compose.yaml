@@ -1,0 +1,40 @@
+# Entorno local con paridad de producción: app + stack OTel (collector, Prometheus, Tempo, Loki, Grafana).
+# Grafana: http://localhost:3000 (anónimo, admin)   API: http://localhost:8080
+name: cloud-starter
+
+services:
+  app:
+    build:
+      context: .
+      args: { VERSION: local }
+    ports: ['8080:8080']
+    environment:
+      NODE_ENV: production
+      LOG_LEVEL: info
+      DEPLOY_ENV: local
+      CLOUD_PROVIDER: local
+      OTEL_SERVICE_NAME: cloud-starter
+      OTEL_RESOURCE_ATTRIBUTES: deployment.environment.name=local
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://lgtm:4318
+      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+      OTEL_TRACES_EXPORTER: otlp
+      OTEL_METRICS_EXPORTER: otlp
+      OTEL_LOGS_EXPORTER: otlp
+      OTEL_METRIC_EXPORT_INTERVAL: '15000'
+    read_only: true
+    security_opt: ['no-new-privileges:true']
+    cap_drop: [ALL]
+    depends_on: [lgtm]
+    restart: unless-stopped
+
+  # Imagen todo-en-uno de Grafana Labs: OTel Collector + Prometheus + Tempo + Loki + Grafana.
+  lgtm:
+    image: grafana/otel-lgtm:0.8.1
+    ports:
+      - '3000:3000' # Grafana
+      - '4317:4317' # OTLP gRPC
+      - '4318:4318' # OTLP HTTP (para `pnpm dev` fuera de Docker)
+    volumes:
+      - ./observability/grafana/dashboards:/otel-lgtm/dashboards/cloud-starter:ro
+      - ./observability/grafana/provisioning/dashboards.yaml:/otel-lgtm/grafana/conf/provisioning/dashboards/cloud-starter.yaml:ro
+      - ./observability/prometheus/alerts.yaml:/otel-lgtm/alerts/cloud-starter.yaml:ro

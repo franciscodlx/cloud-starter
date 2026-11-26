@@ -1,0 +1,108 @@
+# Despliegue reutilizable de un digest a una nube/entorno.
+# El job corre dentro de un GitHub Environment → reglas de aprobación y la identidad OIDC
+# solo es válida para ese entorno (ver infra/bootstrap/*).
+name: _deploy
+
+on:
+  workflow_call:
+    inputs:
+      cloud: { type: string, required: true }
+      environment: { type: string, required: true }
+      source-image: { type: string, required: true, description: ghcr.io/...@sha256:... }
+
+permissions:
+  contents: read
+
+env:
+  TOFU_VERSION: 1.10.6
+
+jobs:
+  deploy:
+    name: ${{ inputs.cloud }} → ${{ inputs.environment }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    environment:
+      name: ${{ inputs.environment }}
+      url: ${{ steps.out.outputs.url }}
+    permissions:
+      contents: read
+      id-token: write
+      packages: read
+    concurrency:
+      group: deploy-${{ inputs.cloud }}-${{ inputs.environment }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: sigstore/cosign-installer@v3
+      - name: Verificar firma de la imagen (solo artefactos de este repo)
+        run: |
+          cosign verify "${{ inputs.source-image }}" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+            --certificate-identity-regexp "^https://github.com/${{ github.repository }}/\.github/workflows/cd\.yml@"
+
+      - uses: ./.github/actions/cloud-login
+        id: login
+        with:
+          cloud: ${{ inputs.cloud }}
+          role: deploy
+          aws-role-arn: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          azure-client-id: ${{ vars.AZURE_DEPLOY_CLIENT_ID }}
+          azure-tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          azure-subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - uses: imjasonh/setup-crane@v0.4
+        if: steps.login.outputs.enabled == 'true'
+
+      - name: Promover imagen al registry de la nube (mismo digest)
+        if: steps.login.outputs.enabled == 'true'
+        id: promote
+        run: |
+          set -euo pipefail
+          digest="${{ inputs.source-image }}"; digest="${digest##*@}"
+          crane auth login ghcr.io -u "${{ github.actor }}" -p "${{ github.token }}"
+          if [[ "${{ inputs.cloud }}" == "aws" ]]; then
+            target="${{ vars.AWS_ECR_REPOSITORY_URL }}"
+            aws ecr get-login-password | crane auth login "${target%%/*}" -u AWS --password-stdin
+          else
+            target="${{ vars.AZURE_ACR_LOGIN_SERVER }}/cloud-starter"
+            az acr login --name "${{ vars.AZURE_ACR_LOGIN_SERVER }}" --expose-token --output tsv --query accessToken \
+              | crane auth login "${{ vars.AZURE_ACR_LOGIN_SERVER }}" -u 00000000-0000-0000-0000-000000000000 --password-stdin
+          fi
+          crane copy "${{ inputs.source-image }}" "$target:${GITHUB_SHA}"
+          echo "image=$target@$digest" >> "$GITHUB_OUTPUT"
+
+      - uses: opentofu/setup-opentofu@v1
+        if: steps.login.outputs.enabled == 'true'
+        with:
+          tofu_version: ${{ env.TOFU_VERSION }}
+          tofu_wrapper: false
+
+      - name: tofu plan + apply
+        if: steps.login.outputs.enabled == 'true'
+        env:
+          TF_VAR_image: ${{ steps.promote.outputs.image }}
+          TF_VAR_repository: ${{ github.repository }}
+          TF_VAR_subscription_id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+          TF_VAR_acr_id: ${{ vars.AZURE_ACR_ID }}
+          TF_VAR_acr_login_server: ${{ vars.AZURE_ACR_LOGIN_SERVER }}
+          AWS_STATE_BUCKET: ${{ vars.AWS_STATE_BUCKET }}
+          AZURE_STATE_RESOURCE_GROUP: ${{ vars.AZURE_STATE_RESOURCE_GROUP }}
+          AZURE_STATE_STORAGE_ACCOUNT: ${{ vars.AZURE_STATE_STORAGE_ACCOUNT }}
+        run: |
+          ./scripts/tofu.sh "${{ inputs.cloud }}" "${{ inputs.environment }}" plan
+          ./scripts/tofu.sh "${{ inputs.cloud }}" "${{ inputs.environment }}" apply
+
+      - name: Smoke test post-despliegue
+        if: steps.login.outputs.enabled == 'true'
+        id: out
+        env:
+          AWS_STATE_BUCKET: ${{ vars.AWS_STATE_BUCKET }}
+          AZURE_STATE_RESOURCE_GROUP: ${{ vars.AZURE_STATE_RESOURCE_GROUP }}
+          AZURE_STATE_STORAGE_ACCOUNT: ${{ vars.AZURE_STATE_STORAGE_ACCOUNT }}
+        run: |
+          url="$(./scripts/tofu.sh "${{ inputs.cloud }}" "${{ inputs.environment }}" output -raw service_url)"
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          ./scripts/smoke-test.sh "$url"
+          echo "### ✅ ${{ inputs.cloud }} / ${{ inputs.environment }}: $url" >> "$GITHUB_STEP_SUMMARY"

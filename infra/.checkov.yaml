@@ -1,0 +1,16 @@
+# Checkov: escaneo de seguridad de la IaC. Cada excepción DEBE llevar justificación.
+framework: [terraform]
+download-external-modules: true
+compact: true
+quiet: true
+skip-check:
+  # ALB público por diseño (servicio internet-facing). WAF recomendado como siguiente paso (ver docs/adr/0006).
+  - CKV2_AWS_28
+  # Access logs del ALB son opcionales (variable alb_access_logs_bucket) para no forzar un bucket en dev.
+  - CKV_AWS_91
+  # Log groups usan cifrado por defecto de CloudWatch; KMS CMK opcional por coste.
+  - CKV_AWS_158
+  # SG de salida 443 a 0.0.0.0/0 es necesario para ECR/X-Ray/CloudWatch sin VPC endpoints en dev.
+  - CKV_AWS_382
+  # Container Apps: ingress externo por diseño.
+  - CKV_AZURE_215
