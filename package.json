@@ -46,5 +46,10 @@
     "test:coverage": "vitest run --coverage",
     "verify": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test:coverage",
     "prepare": "lefthook install || true"
+  },
+  "pnpm": {
+    "overrides": {
+      "cross-spawn@7": "^7.1.1"
+    }
   }
 }

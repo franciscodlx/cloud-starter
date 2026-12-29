@@ -23,12 +23,14 @@ provider "azurerm" {
 }
 
 variable "subscription_id" {
-  type = string
+  description = "ID de la suscripción de Azure."
+  type        = string
 }
 
 variable "location" {
-  type    = string
-  default = "mexicocentral"
+  description = "Región de Azure."
+  type        = string
+  default     = "mexicocentral"
 }
 
 variable "github_repository" {
@@ -37,8 +39,9 @@ variable "github_repository" {
 }
 
 variable "environments" {
-  type    = list(string)
-  default = ["dev", "prod"]
+  description = "Environments de GitHub con permiso de despliegue."
+  type        = list(string)
+  default     = ["dev", "prod"]
 }
 
 data "azurerm_subscription" "current" {}
@@ -56,6 +59,11 @@ resource "azurerm_resource_group" "shared" {
 
 # ── Estado remoto ────────────────────────────────────────────────────────────
 resource "azurerm_storage_account" "state" {
+  #checkov:skip=CKV_AZURE_206:Ya usa ZRS (tres zonas); no se replica a otra región por coste.
+  #checkov:skip=CKV_AZURE_33:La cuenta solo guarda el estado en blobs; no usa colas.
+  #checkov:skip=CKV_AZURE_59:Los runners de GitHub entran por la red pública; acceso solo con Entra ID, sin claves.
+  #checkov:skip=CKV2_AZURE_33:Los runners alojados por GitHub no alcanzan un private endpoint.
+  #checkov:skip=CKV2_AZURE_1:Cifrado con llaves de la plataforma; CMK opcional por coste.
   name                            = "stcloudstarter${random_string.suffix.result}"
   resource_group_name             = azurerm_resource_group.shared.name
   location                        = azurerm_resource_group.shared.location
@@ -79,6 +87,7 @@ resource "azurerm_storage_account" "state" {
 }
 
 resource "azurerm_storage_container" "state" {
+  #checkov:skip=CKV2_AZURE_21:Registro de lecturas de blobs opcional por coste; hay versionado y soft delete.
   name                  = "tfstate"
   storage_account_id    = azurerm_storage_account.state.id
   container_access_type = "private"
@@ -86,6 +95,13 @@ resource "azurerm_storage_container" "state" {
 
 # ── Registro de imágenes ─────────────────────────────────────────────────────
 resource "azurerm_container_registry" "this" {
+  #checkov:skip=CKV_AZURE_237:Requiere SKU Premium; la plantilla usa Standard por coste.
+  #checkov:skip=CKV_AZURE_165:Requiere SKU Premium; la plantilla usa Standard por coste.
+  #checkov:skip=CKV_AZURE_167:Requiere SKU Premium; la plantilla usa Standard por coste.
+  #checkov:skip=CKV_AZURE_139:Requiere SKU Premium; la plantilla usa Standard por coste.
+  #checkov:skip=CKV_AZURE_233:Requiere SKU Premium; la plantilla usa Standard por coste.
+  #checkov:skip=CKV_AZURE_164:Requiere SKU Premium; la firma se verifica con cosign antes de desplegar (ADR-0003).
+  #checkov:skip=CKV_AZURE_166:Requiere SKU Premium; Trivy escanea la imagen en CI.
   name                   = "crcloudstarter${random_string.suffix.result}"
   resource_group_name    = azurerm_resource_group.shared.name
   location               = azurerm_resource_group.shared.location

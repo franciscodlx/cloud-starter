@@ -17,8 +17,9 @@ provider "aws" {
 }
 
 variable "region" {
-  type    = string
-  default = "us-east-1"
+  description = "Región de AWS."
+  type        = string
+  default     = "us-east-1"
 }
 
 variable "github_repository" {
@@ -40,6 +41,10 @@ locals {
 
 # ── Estado remoto ────────────────────────────────────────────────────────────
 resource "aws_s3_bucket" "state" {
+  #checkov:skip=CKV2_AWS_61:Se conservan todas las versiones del estado a propósito.
+  #checkov:skip=CKV2_AWS_62:Nada consume eventos del bucket de estado.
+  #checkov:skip=CKV_AWS_144:Sin réplica a otra región por coste; el versionado cubre los errores.
+  #checkov:skip=CKV_AWS_18:Access logs opcionales por coste.
   bucket = "${local.prefix}-tfstate-${data.aws_caller_identity.current.account_id}"
 }
 

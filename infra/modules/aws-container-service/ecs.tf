@@ -1,4 +1,5 @@
 resource "aws_cloudwatch_log_group" "app" {
+  #checkov:skip=CKV_AWS_338:La retención es una variable (30 días por defecto) por coste.
   name              = "/ecs/${local.full_name}"
   retention_in_days = var.log_retention_days
   tags              = local.tags

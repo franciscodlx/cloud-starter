@@ -20,6 +20,7 @@ resource "aws_lb" "this" {
 }
 
 resource "aws_lb_target_group" "app" {
+  #checkov:skip=CKV_AWS_378:TLS termina en el ALB; el tramo a las tareas es privado y limitado por security groups.
   name_prefix          = "app-"
   port                 = var.container_port
   protocol             = "HTTP"
@@ -43,6 +44,7 @@ resource "aws_lb_target_group" "app" {
 }
 
 resource "aws_lb_listener" "http" {
+  #checkov:skip=CKV_AWS_2:Con certificado este listener solo redirige a HTTPS; en prod el certificado es obligatorio (check https_in_prod).
   load_balancer_arn = aws_lb.this.arn
   port              = 80
   protocol          = "HTTP"

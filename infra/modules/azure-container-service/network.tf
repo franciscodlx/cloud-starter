@@ -8,6 +8,7 @@ resource "azurerm_virtual_network" "this" {
 
 # Subred dedicada al entorno de Container Apps (perfiles de carga de trabajo: mínimo /27).
 resource "azurerm_subnet" "apps" {
+  #checkov:skip=CKV2_AZURE_31:Sin NSG por ahora: subred delegada al ingress público de Container Apps.
   name                 = "snet-apps"
   resource_group_name  = azurerm_resource_group.this.name
   virtual_network_name = azurerm_virtual_network.this.name

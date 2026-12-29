@@ -1,10 +1,12 @@
 variable "subscription_id" {
-  type = string
+  description = "ID de la suscripción de Azure."
+  type        = string
 }
 
 variable "location" {
-  type    = string
-  default = "mexicocentral"
+  description = "Región de Azure."
+  type        = string
+  default     = "mexicocentral"
 }
 
 variable "repository" {
@@ -13,7 +15,8 @@ variable "repository" {
 }
 
 variable "environment" {
-  type = string
+  description = "Entorno a desplegar (dev | prod)."
+  type        = string
 }
 
 variable "image" {
@@ -22,11 +25,13 @@ variable "image" {
 }
 
 variable "acr_id" {
-  type = string
+  description = "ID del Azure Container Registry."
+  type        = string
 }
 
 variable "acr_login_server" {
-  type = string
+  description = "Servidor de login del ACR."
+  type        = string
 }
 
 variable "sizing" {
@@ -41,11 +46,13 @@ variable "sizing" {
 }
 
 variable "alert_emails" {
-  type    = list(string)
-  default = []
+  description = "Correos que reciben las alertas."
+  type        = list(string)
+  default     = []
 }
 
 variable "log_retention_days" {
-  type    = number
-  default = 30
+  description = "Días de retención de logs."
+  type        = number
+  default     = 30
 }

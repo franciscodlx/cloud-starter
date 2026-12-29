@@ -1,6 +1,7 @@
 variable "region" {
-  type    = string
-  default = "us-east-1"
+  description = "Región de AWS."
+  type        = string
+  default     = "us-east-1"
 }
 
 variable "repository" {
@@ -9,7 +10,8 @@ variable "repository" {
 }
 
 variable "environment" {
-  type = string
+  description = "Entorno a desplegar (dev | prod)."
+  type        = string
 }
 
 variable "image" {
@@ -29,16 +31,19 @@ variable "sizing" {
 }
 
 variable "certificate_arn" {
-  type    = string
-  default = null
+  description = "ARN del certificado ACM para HTTPS (null = solo HTTP)."
+  type        = string
+  default     = null
 }
 
 variable "alert_emails" {
-  type    = list(string)
-  default = []
+  description = "Correos que reciben las alertas."
+  type        = list(string)
+  default     = []
 }
 
 variable "log_retention_days" {
-  type    = number
-  default = 30
+  description = "Días de retención de logs."
+  type        = number
+  default     = 30
 }

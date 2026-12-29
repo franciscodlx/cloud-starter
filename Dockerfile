@@ -2,7 +2,8 @@
 # ---- Build: compila TypeScript con todas las dependencias ----
 FROM node:22.12.0-bookworm-slim AS build
 WORKDIR /app
-RUN corepack enable
+# El corepack que trae Node 22.12 no reconoce las llaves de firma actuales de npm.
+RUN npm install -g corepack@0.34.0 && corepack enable
 COPY package.json pnpm-lock.yaml ./
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store pnpm install --frozen-lockfile --ignore-scripts
 COPY tsconfig.json tsconfig.build.json ./
@@ -10,7 +11,7 @@ COPY src ./src
 RUN pnpm run build && pnpm prune --prod --ignore-scripts
 
 # ---- Runtime: distroless, sin shell ni gestor de paquetes, usuario no root ----
-FROM gcr.io/distroless/nodejs22-debian12:nonroot AS runtime
+FROM gcr.io/distroless/nodejs22-debian13:nonroot AS runtime
 ARG VERSION=0.0.0-dev
 ARG REVISION=unknown
 LABEL org.opencontainers.image.title="cloud-starter" \

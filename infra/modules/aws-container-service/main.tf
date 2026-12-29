@@ -17,6 +17,7 @@ locals {
 data "aws_region" "current" {}
 
 data "aws_availability_zones" "available" {
+  #checkov:skip=CKV_AWS_394:Solo se usan las primeras 2 o 3 zonas (slice en network.tf).
   state = "available"
 }
 

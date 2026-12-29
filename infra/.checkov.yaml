@@ -14,3 +14,5 @@ skip-check:
   - CKV_AWS_382
   # Container Apps: ingress externo por diseño.
   - CKV_AZURE_215
+  # Falso positivo: el módulo vpc sí restringe el SG por defecto (manage_default_security_group sin reglas).
+  - CKV2_AWS_12

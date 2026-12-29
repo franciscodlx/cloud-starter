@@ -82,6 +82,8 @@ variable "health_check_path" {
   default     = "/health/ready"
 }
 
+# Parte del contrato aunque una nube no la use (el ALB de AWS solo sondea readiness).
+# tflint-ignore: terraform_unused_declarations
 variable "liveness_path" {
   description = "Ruta de liveness."
   type        = string

@@ -1,4 +1,5 @@
 module "vpc" {
+  #checkov:skip=CKV_TF_1:Módulo del registry fijado por versión; no admite hash de commit.
   source  = "terraform-aws-modules/vpc/aws"
   version = "~> 6.0"
 
@@ -37,6 +38,7 @@ resource "aws_security_group" "alb" {
 }
 
 resource "aws_vpc_security_group_ingress_rule" "alb_http" {
+  #checkov:skip=CKV_AWS_260:ALB público por diseño; el puerto 80 redirige a HTTPS si hay certificado.
   security_group_id = aws_security_group.alb.id
   description       = "HTTP publico (redirige a HTTPS si hay certificado)"
   cidr_ipv4         = "0.0.0.0/0"
